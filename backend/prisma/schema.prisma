@@ -1,0 +1,98 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Customer {
+  customer_id String   @id
+  name        String
+  email       String
+  tier        String
+  country     String
+  created_at  DateTime @db.Date
+  verified    Boolean
+  tags        String[]
+  orders      Order[]
+  tickets     Ticket[]
+}
+
+model Order {
+  order_id              String    @id
+  customer_id           String
+  customer              Customer  @relation(fields: [customer_id], references: [customer_id])
+  status                String
+  placed_at             DateTime  @db.Date
+  delivered_at          DateTime? @db.Date
+  eligible_return_until DateTime? @db.Date
+  total                 Decimal   @db.Decimal(14, 2)
+  currency              String
+  payment_status        String
+  tracking_number       String?
+  items                 Json
+  tickets               Ticket[]
+
+  @@unique([customer_id, order_id])
+}
+
+model Ticket {
+  ticket_id   String   @id
+  customer_id String
+  customer    Customer @relation(fields: [customer_id], references: [customer_id])
+  order_id    String?
+  order       Order?   @relation(fields: [customer_id, order_id], references: [customer_id, order_id])
+  channel     String
+  subject     String
+  body        String
+  created_at  DateTime @db.Timestamptz(3)
+  status      String
+
+  @@index([customer_id, order_id])
+  @@index([status, created_at])
+  @@index([created_at(sort: Desc), ticket_id])
+}
+
+model KnowledgeDocument {
+  doc_id      String   @id
+  title       String
+  content     String
+  source_path String
+  version     String
+  audience    String
+  ingested_at DateTime @default(now())
+}
+
+model Tool {
+  tool_name               String   @id
+  description             String
+  risk_level              String
+  requires_human_approval Boolean
+  allowed_categories      String[]
+  required_fields         String[]
+  max_amount_inr          Int?
+}
+
+model Agent {
+  displayName  String?           @map("display_name")
+  invitations  AgentInvitation[]
+  id           String            @id @default(uuid())
+  email        String            @unique
+  passwordHash String            @map("password_hash")
+  isActive     Boolean           @default(true) @map("is_active")
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+}
+
+model AgentInvitation {
+  email     String   @id
+  tokenHash String   @unique @map("token_hash")
+  invitedBy String   @map("invited_by")
+  inviter   Agent    @relation(fields: [invitedBy], references: [id])
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([invitedBy])
+}
