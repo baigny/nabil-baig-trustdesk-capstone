@@ -6,3 +6,6 @@ coverage/
 !.env.example
 *.log
 *.tsbuildinfo
+/backend/src/generated/
+test-results/
+playwright-report/
