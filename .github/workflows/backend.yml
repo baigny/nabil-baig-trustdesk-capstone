@@ -1,0 +1,48 @@
+name: Backend
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm test
+      - run: docker compose -f ../compose.yaml up -d --wait
+      - run: cp .env.example .env && npm run check:services
+      - run: npm run db:migrate
+      - run: npm run db:seed
+      - run: npm run db:seed
+      - run: npx tsx integration/seed.ts
+      - name: Verify agent provisioning and ticket APIs
+        run: |
+          export JWT_SECRET="$(openssl rand -hex 48)"
+          export DEMO_AGENT_PASSWORD="$(openssl rand -hex 20)"
+          npm run db:seed:agent
+          npm run db:seed:agent
+          npx tsx integration/tickets.ts
+          export INVITE_MANAGER_EMAIL=agent@example.com
+          npx tsx integration/invitations.ts
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:e2e
+      - name: Build support workspace
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+      - run: npx playwright test -c ui.playwright.config.ts
