@@ -65,6 +65,12 @@ export function findTicketById(ticketId: string) {
         },
       },
       order: true,
+      runs: {
+        where: { runType: "triage" },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 10,
+        select: { id: true, createdAt: true, status: true, triage: true },
+      },
     },
   });
 }

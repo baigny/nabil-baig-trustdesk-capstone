@@ -8,11 +8,30 @@ export async function listTickets(input: unknown) {
   const { page, limit } = query.data;
   return { ...(await findTickets(query.data)), page, limit };
 }
-export async function getTicket(input: unknown) {
+export function parseTicketId(input: unknown) {
   const id = ticketIdSchema.safeParse(input);
   if (!id.success)
     throw new AppError(400, "INVALID_TICKET_ID", "Invalid ticket ID");
-  const ticket = await findTicketById(id.data);
+  return id.data;
+}
+export async function getTicket(input: unknown) {
+  const ticket = await findTicketById(parseTicketId(input));
   if (!ticket) throw new AppError(404, "TICKET_NOT_FOUND", "Ticket not found");
-  return ticket;
+  const { runs, ...detail } = ticket;
+  return {
+    ...detail,
+    triage_runs: runs.map(({ id, createdAt, status, triage }) => ({
+      run_id: id,
+      created_at: createdAt,
+      status,
+      ...(triage && {
+        category: triage.category,
+        priority: triage.priority,
+        sentiment: triage.sentiment,
+        intent: triage.intent,
+        should_escalate: triage.shouldEscalate,
+        reason_summary: triage.reason,
+      }),
+    })),
+  };
 }
