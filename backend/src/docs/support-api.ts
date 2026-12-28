@@ -115,6 +115,40 @@ export const supportPaths = {
       },
     },
   },
+  "/api/tickets/{ticketId}/triage": {
+    post: {
+      security,
+      summary: "Screen and classify a stored ticket using offline rules",
+      description:
+        "Each request records a new run for the authenticated reviewer. No request body or model key is required. No tools are executed.",
+      parameters: [
+        {
+          name: "ticketId",
+          in: "path",
+          required: true,
+          schema: { type: "string", example: "tkt_9001" },
+        },
+      ],
+      responses: {
+        200: response("Recorded triage decision", {
+          ticket_id: "tkt_9001",
+          run_id: "run_123",
+          created_at: "2026-12-28T10:00:00Z",
+          mode: "offline",
+          category: "refund",
+          priority: "medium",
+          sentiment: "neutral",
+          intent: "Review return or replacement",
+          should_escalate: false,
+          reason_summary: "Offline keyword match: Review return or replacement",
+          next_action: "retrieve_policy",
+        }),
+        400: invalid,
+        401: unauthorized,
+        404: { description: "Unknown ticket" },
+      },
+    },
+  },
   "/api/tickets/{ticketId}": {
     get: {
       security,
@@ -131,6 +165,7 @@ export const supportPaths = {
         200: response("Ticket detail", {
           ...ticketExample,
           body: "My earbuds arrived damaged.",
+          triage_runs: [],
           customer: { name: "Aisha Rao" },
           order: { order_id: "ord_5001" },
         }),
