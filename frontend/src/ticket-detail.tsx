@@ -9,7 +9,9 @@ import {
 } from "lucide-react";
 import { useNavigate, useParams, useLocation } from "react-router-dom";
 import { DataView, Status, Channel, Customer, type Ticket } from "./tickets";
+import { Triage, type Run } from "./triage";
 type Detail = Ticket & {
+  triage_runs: Run[];
   body: string;
   customer: {
     country: string;
@@ -128,19 +130,27 @@ export function TicketDetail({ token }: { token: string }) {
               <Status value={ticket.status} />
             </div>
             <div className="detail">
-              <section className="panel block">
-                <div className="sender">
-                  <Customer name={ticket.customer.name} />
-                  <Channel value={ticket.channel} />
-                </div>
-                <time>
-                  {new Date(ticket.created_at).toLocaleString("en-IN", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
-                </time>
-                <p>{ticket.body}</p>
-              </section>
+              <div className="context">
+                <section className="panel block">
+                  <div className="sender">
+                    <Customer name={ticket.customer.name} />
+                    <Channel value={ticket.channel} />
+                  </div>
+                  <time>
+                    {new Date(ticket.created_at).toLocaleString("en-IN", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    })}
+                  </time>
+                  <p>{ticket.body}</p>
+                </section>
+                <Triage
+                  key={ticket.ticket_id}
+                  ticketId={ticket.ticket_id}
+                  token={token}
+                  initialRuns={ticket.triage_runs}
+                />
+              </div>
               <div className="context">
                 <Order order={ticket.order} />
                 <section className="panel block">
