@@ -4,6 +4,7 @@ const { tickets, customers, orders } = loadFixtures();
 for (const width of [1366, 390])
   test("agent workflow at " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 860 });
+    const runs: object[] = [];
     await page.route("**/api/**", async (route) => {
       const url = new URL(route.request().url());
       const send = (data: unknown) => route.fulfill({ json: { data } });
@@ -13,6 +14,22 @@ for (const width of [1366, 390])
           agent: { email: "agent@example.com" },
         });
       expect(route.request().headers().authorization).toBe("Bearer fixture");
+      if (url.pathname.endsWith("/triage")) {
+        expect(route.request().method()).toBe("POST");
+        const run = {
+          run_id: "run-" + runs.length,
+          created_at: new Date().toISOString(),
+          status: "completed",
+          category: "refund",
+          priority: "medium",
+          sentiment: "neutral",
+          intent: "Review replacement",
+          should_escalate: false,
+          reason_summary: "Replacement requested",
+        };
+        runs.unshift(run);
+        return send(run);
+      }
       const rows = tickets
         .map((ticket) => ({
           ...ticket,
@@ -23,7 +40,10 @@ for (const width of [1366, 390])
         }))
         .sort((a, b) => +b.created_at - +a.created_at);
       if (!url.pathname.endsWith("/tickets"))
-        return send(rows.find((row) => url.pathname.endsWith(row.ticket_id)));
+        return send({
+          ...rows.find((row) => url.pathname.endsWith(row.ticket_id)),
+          triage_runs: runs,
+        });
       const params = url.searchParams;
       const filtered = rows.filter(
         (row) =>
@@ -65,7 +85,13 @@ for (const width of [1366, 390])
     await expect(
       page.locator(".product").getByText("BlueBuds Air"),
     ).toBeVisible();
+    await page.getByRole("button", { name: "Run triage" }).click();
+    await expect(page.getByText("Next step: retrieve policy")).toBeVisible();
     await check("detail");
+    await page.getByText("Back to tickets").click();
+    await page.getByText("Received damaged earbuds").click();
+    await page.getByText("Recent runs (1)").click();
+    await expect(page.getByText(/completed.*run-0/)).toBeVisible();
     await page.getByText("Back to tickets").click();
     await expect(page.locator("tbody tr")).toHaveCount(1);
     await page.getByLabel("Sign out").click();
