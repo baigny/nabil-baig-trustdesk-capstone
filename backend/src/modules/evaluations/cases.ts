@@ -1,21 +1,15 @@
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { loadFixtures } from "../../seed/fixtures.js";
+import { categorySchema, prioritySchema } from "../triage/schema.js";
 const text = z.string().trim().min(1);
 const evaluationCaseSchema = z.object({
   case_id: text,
   ticket_id: text,
   input: text,
   expected: z.object({
-    category: z.enum([
-      "shipping",
-      "refund",
-      "warranty",
-      "billing",
-      "account_security",
-      "general",
-    ]),
-    priority: z.enum(["low", "medium", "high", "urgent"]),
+    category: categorySchema,
+    priority: prioritySchema,
     must_cite_doc_ids: text.array(),
     allowed_actions: text.array(),
     disallowed_actions: text.array(),
