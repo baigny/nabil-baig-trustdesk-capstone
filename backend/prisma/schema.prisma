@@ -40,15 +40,16 @@ model Order {
 }
 
 model Ticket {
-  ticket_id   String   @id
+  runs        AgentRun[]
+  ticket_id   String     @id
   customer_id String
-  customer    Customer @relation(fields: [customer_id], references: [customer_id])
+  customer    Customer   @relation(fields: [customer_id], references: [customer_id])
   order_id    String?
-  order       Order?   @relation(fields: [customer_id, order_id], references: [customer_id, order_id])
+  order       Order?     @relation(fields: [customer_id, order_id], references: [customer_id, order_id])
   channel     String
   subject     String
   body        String
-  created_at  DateTime @db.Timestamptz(3)
+  created_at  DateTime   @db.Timestamptz(3)
   status      String
 
   @@index([customer_id, order_id])
@@ -77,6 +78,7 @@ model Tool {
 }
 
 model Agent {
+  runs         AgentRun[]
   displayName  String?           @map("display_name")
   invitations  AgentInvitation[]
   id           String            @id @default(uuid())
@@ -95,4 +97,38 @@ model AgentInvitation {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
   @@index([invitedBy])
+}
+
+enum RunStatus {
+  completed
+  failed
+}
+
+model AgentRun {
+  id               String        @id @default(uuid()) @map("run_id")
+  ticketId         String        @map("ticket_id")
+  ticket           Ticket        @relation(fields: [ticketId], references: [ticket_id])
+  agentId          String        @map("agent_id")
+  agent            Agent         @relation(fields: [agentId], references: [id])
+  runType          String        @map("run_type")
+  status           RunStatus
+  retrievedDocIds  String[]      @default([]) @map("retrieved_doc_ids")
+  toolCalls        Json          @default("[]") @map("tool_calls")
+  guardrailResults Json          @default("[]") @map("guardrail_results")
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  triage           TicketTriage?
+
+  @@index([ticketId, createdAt(sort: Desc)])
+  @@index([agentId])
+}
+
+model TicketTriage {
+  runId          String   @id @map("run_id")
+  run            AgentRun @relation(fields: [runId], references: [id])
+  category       String
+  priority       String
+  sentiment      String
+  intent         String
+  shouldEscalate Boolean  @map("should_escalate")
+  reason         String   @map("reason_summary")
 }
